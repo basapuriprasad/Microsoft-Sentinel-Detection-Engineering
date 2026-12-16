@@ -1,0 +1,23 @@
+// DE-055 | Post-delivery action on phishing-classified email
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: EmailPostDeliveryEvents, EmailEvents
+// MITRE ATT&CK: T1566 (contextual)
+// Suggested severity: Medium; schedule: 15m; lookback: 1d
+// Suggested entity mapping / investigation keys: MailMessage: NetworkMessageId; Mailbox: RecipientEmailAddress
+// Detection hypothesis: Post-delivery action on phishing-classified email. A match requires contextual review, not automatic containment.
+// False positives / tuning: Routine ZAP, administrative clean-up and simulation; post-delivery event is not evidence of failure.
+// Investigation: Check action result, latest delivery state, clicks and related incident.
+// Validation: Matching phishing message plus recent post-delivery event matches; unrelated message ID does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/emailpostdeliveryevents | https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/emailevents
+// ATT&CK: https://attack.mitre.org/
+
+let Phish = EmailEvents
+| where TimeGenerated > ago(1d)
+| where ThreatTypes has "Phish" and isnotempty(NetworkMessageId)
+| summarize arg_max(TimeGenerated, SenderFromAddress, Subject) by NetworkMessageId, RecipientEmailAddress
+| project NetworkMessageId, RecipientEmailAddress, SenderFromAddress, Subject;
+EmailPostDeliveryEvents
+| where TimeGenerated > ago(1d)
+| where TimeGenerated > ago(30m)
+| join kind=inner Phish on NetworkMessageId, RecipientEmailAddress
+| project TimeGenerated, NetworkMessageId, RecipientEmailAddress, SenderFromAddress, Subject, ActionType, ActionResult

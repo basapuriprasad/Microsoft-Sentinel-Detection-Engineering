@@ -1,0 +1,20 @@
+// DE-037 | Palo Alto broad outbound destination fan-out
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: CommonSecurityLog
+// MITRE ATT&CK: T1071 (contextual)
+// Suggested severity: Low; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: IP: SourceIP
+// Detection hypothesis: Palo Alto broad outbound destination fan-out. A match requires contextual review, not automatic containment.
+// False positives / tuning: Browsers, proxies, DNS resolvers and CDN traffic; baseline per device role.
+// Investigation: Identify egress application, source process and destination ownership.
+// Validation: 100 distinct public-class destinations match; 100 sessions to one destination do not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog
+// ATT&CK: https://attack.mitre.org/
+
+CommonSecurityLog
+| where TimeGenerated > ago(30m)
+| where DeviceVendor has "Palo Alto"
+| where ipv4_is_private(SourceIP) == true and ipv4_is_private(DestinationIP) == false
+| where DeviceAction in~ ("allow","accept")
+| summarize Destinations=dcount(DestinationIP), Samples=make_set(DestinationIP,50), TimeGenerated=max(TimeGenerated) by SourceIP, Window=bin(TimeGenerated,15m)
+| where Destinations >= 100

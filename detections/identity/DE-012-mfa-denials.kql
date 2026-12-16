@@ -1,0 +1,19 @@
+// DE-012 | Repeated MFA denials or authentication failures
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SigninLogs
+// MITRE ATT&CK: T1621 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Account: UserPrincipalName
+// Detection hypothesis: Repeated MFA denials or authentication failures. A match requires contextual review, not automatic containment.
+// False positives / tuning: Legitimate MFA timeouts, device changes; inspect authentication details to separate denial from other MFA failures.
+// Investigation: Review authentication methods, prompt details and subsequent successful sign-ins; contact account owner.
+// Validation: 5 code 500121 events in one bucket match; unrelated error codes do not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs
+// ATT&CK: https://attack.mitre.org/
+
+SigninLogs
+| where TimeGenerated > ago(30m)
+| where ResultType == "500121" and isnotempty(UserPrincipalName)
+| extend UserPrincipalName=tolower(UserPrincipalName)
+| summarize Failures=count(), IPs=make_set(IPAddress, 30), TimeGenerated=max(TimeGenerated) by UserPrincipalName, Window=bin(TimeGenerated, 15m)
+| where Failures >= 5

@@ -1,0 +1,17 @@
+// DE-045 | Office application starts a command shell
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: DeviceProcessEvents
+// MITRE ATT&CK: T1059 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Host: DeviceName; process command line: ProcessCommandLine; SHA1: SHA1
+// Detection hypothesis: Office application starts a command shell. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved add-ins or document automation; validate parent-child relationship.
+// Investigation: Inspect process tree, originating document, signer, network activity and incident history.
+// Validation: Word parent and PowerShell child matches; Word launching an ordinary document viewer does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents
+// ATT&CK: https://attack.mitre.org/
+
+DeviceProcessEvents
+| where TimeGenerated > ago(30m)
+| where InitiatingProcessFileName in~ ("winword.exe","excel.exe","powerpnt.exe","outlook.exe") and FileName in~ ("cmd.exe","powershell.exe","pwsh.exe","wscript.exe","cscript.exe")
+| project TimeGenerated, DeviceName, DeviceId, AccountName, FileName, ProcessCommandLine, InitiatingProcessFileName, SHA1

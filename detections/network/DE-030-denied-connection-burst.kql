@@ -1,0 +1,19 @@
+// DE-030 | Palo Alto repeated denied connections to one destination
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: CommonSecurityLog
+// MITRE ATT&CK: T1046 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: IP: SourceIP / DestinationIP
+// Detection hypothesis: Palo Alto repeated denied connections to one destination. A match requires contextual review, not automatic containment.
+// False positives / tuning: Misconfigured applications, vulnerability scanners and retry storms; verify vendor action strings.
+// Investigation: Review source owner, destination service and denied ports; correlate endpoint evidence.
+// Validation: 100 denied rows for pair match; 99 or allowed rows do not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog
+// ATT&CK: https://attack.mitre.org/
+
+CommonSecurityLog
+| where TimeGenerated > ago(30m)
+| where DeviceVendor has "Palo Alto"
+| where DeviceAction in~ ("deny","drop","block","reset-both") and isnotempty(SourceIP) and isnotempty(DestinationIP)
+| summarize Denials=count(), Ports=make_set(DestinationPort,50), TimeGenerated=max(TimeGenerated) by SourceIP, DestinationIP, Window=bin(TimeGenerated,15m)
+| where Denials >= 100

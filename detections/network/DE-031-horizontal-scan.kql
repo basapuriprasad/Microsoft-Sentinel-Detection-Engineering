@@ -1,0 +1,19 @@
+// DE-031 | Palo Alto one source contacting many hosts on one port
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: CommonSecurityLog
+// MITRE ATT&CK: T1046 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: IP: SourceIP
+// Detection hypothesis: Palo Alto one source contacting many hosts on one port. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved scanner, discovery or management services.
+// Investigation: Confirm source role and compare destination subnet, actions and scan schedule.
+// Validation: 30 distinct destinations on one port match; repeated single destination does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog
+// ATT&CK: https://attack.mitre.org/
+
+CommonSecurityLog
+| where TimeGenerated > ago(30m)
+| where DeviceVendor has "Palo Alto"
+| where isnotempty(SourceIP) and isnotempty(DestinationIP) and DestinationPort > 0
+| summarize Hosts=dcount(DestinationIP), Destinations=make_set(DestinationIP,100), TimeGenerated=max(TimeGenerated) by SourceIP, DestinationPort, Window=bin(TimeGenerated,15m)
+| where Hosts >= 30

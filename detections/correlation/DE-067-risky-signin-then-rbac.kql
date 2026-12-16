@@ -1,0 +1,24 @@
+// DE-067 | High-risk successful sign-in followed by Azure RBAC write
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SigninLogs, AzureActivity
+// MITRE ATT&CK: T1078.004; T1098.003 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 1h
+// Suggested entity mapping / investigation keys: Account: User; Azure resource: ResourceId; IP: SignInIP
+// Detection hypothesis: High-risk successful sign-in followed by Azure RBAC write. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved privileged admin using unusual location; identity match is UPN only.
+// Investigation: Review role assignment target, scope, sign-in context and approved change.
+// Validation: Same UPN with risky success then RBAC write matches; different UPN does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs | https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azureactivity
+// ATT&CK: https://attack.mitre.org/
+
+let Risk=SigninLogs
+| where TimeGenerated > ago(1h)
+| where ResultType == "0" and RiskLevelDuringSignIn =~ "high" and isnotempty(UserPrincipalName)
+| project User=tolower(UserPrincipalName), SignInTime=TimeGenerated, SignInIP=IPAddress;
+AzureActivity
+| where TimeGenerated > ago(1h)
+| where OperationNameValue =~ "Microsoft.Authorization/roleAssignments/write" and ActivityStatusValue in~ ("Success","Succeeded")
+| extend User=tolower(Caller)
+| join kind=inner Risk on User
+| where TimeGenerated between (SignInTime .. SignInTime + 30m) and TimeGenerated > ago(15m)
+| project TimeGenerated, User, SignInTime, SignInIP, CallerIpAddress, ResourceId, CorrelationId

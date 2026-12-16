@@ -1,0 +1,18 @@
+// DE-050 | Anti-phishing impersonation policy match
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: EmailEvents
+// MITRE ATT&CK: T1656 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Mailbox: RecipientEmailAddress; MailMessage: NetworkMessageId
+// Detection hypothesis: Anti-phishing impersonation policy match. A match requires contextual review, not automatic containment.
+// False positives / tuning: Legitimate namesakes, authorized mail service and forwarding; policy labels vary.
+// Investigation: Verify protected identity/domain, authentication and message route.
+// Validation: Policy containing impersonation matches; unrelated policy does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/emailevents
+// ATT&CK: https://attack.mitre.org/
+
+EmailEvents
+| where TimeGenerated > ago(30m)
+| where EmailActionPolicy has "impersonation"
+| project TimeGenerated, NetworkMessageId, SenderFromAddress, RecipientEmailAddress, Subject, ThreatTypes, DeliveryAction, EmailActionPolicy
+| extend Note="Confirm actual matched policy in Explorer"

@@ -1,0 +1,17 @@
+// DE-039 | Windows user account created
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SecurityEvent
+// MITRE ATT&CK: T1136.001 (potential; domain context may differ)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Host: Computer; Account: Account (inspect raw event for actor vs target)
+// Detection hypothesis: Windows user account created. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved local/domain provisioning; validate host role.
+// Investigation: Inspect target account and creator in raw event; verify provisioning request.
+// Validation: 4720 matches; unrelated event does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityevent
+// ATT&CK: https://attack.mitre.org/
+
+SecurityEvent
+| where TimeGenerated > ago(30m)
+| where EventID in (4720)
+| project TimeGenerated, Computer, Account, EventID, Activity

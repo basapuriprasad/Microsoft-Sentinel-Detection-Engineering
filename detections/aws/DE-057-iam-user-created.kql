@@ -1,0 +1,17 @@
+// DE-057 | AWS IAM user creation
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AWSCloudTrail
+// MITRE ATT&CK: T1136.003 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: AWS principal: UserIdentityArn (custom detail); IP: SourceIpAddress when valid
+// Detection hypothesis: AWS IAM user creation. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved account provisioning; prefer identity federation where appropriate.
+// Investigation: Check created user, creator, policy grants and change approval.
+// Validation: Successful CreateUser matches; failed call does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/awscloudtrail
+// ATT&CK: https://attack.mitre.org/
+
+AWSCloudTrail
+| where TimeGenerated > ago(30m)
+| where EventSource =~ "iam.amazonaws.com" and EventName == "CreateUser" and isempty(ErrorCode)
+| project TimeGenerated, EventSource, EventName, UserIdentityArn, UserIdentityType, SourceIpAddress, AWSRegion, RecipientAccountId, AwsEventId, RequestParameters, ErrorCode

@@ -1,0 +1,18 @@
+// DE-014 | Repeated Conditional Access blocked sign-ins
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SigninLogs
+// MITRE ATT&CK: Contextual policy enforcement; no direct technique asserted
+// Suggested severity: Low; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Account: UserPrincipalName; IP: IPAddress
+// Detection hypothesis: Repeated Conditional Access blocked sign-ins. A match requires contextual review, not automatic containment.
+// False positives / tuning: Policy rollout, unsupported clients; tune after CA changes.
+// Investigation: Identify failed policies, affected apps and device compliance.
+// Validation: 10 blocked rows with same account and IP match; successful CA rows do not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs
+// ATT&CK: https://attack.mitre.org/
+
+SigninLogs
+| where TimeGenerated > ago(30m)
+| where ConditionalAccessStatus =~ "failure" and isnotempty(UserPrincipalName)
+| summarize Blocks=count(), Apps=make_set(AppDisplayName, 20), TimeGenerated=max(TimeGenerated) by UserPrincipalName, IPAddress, Window=bin(TimeGenerated, 15m)
+| where Blocks >= 10

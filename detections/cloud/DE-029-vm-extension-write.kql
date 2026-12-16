@@ -1,0 +1,18 @@
+// DE-029 | Virtual machine extension installation or update
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AzureActivity
+// MITRE ATT&CK: T1059 (contextual)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Azure resource: ResourceId; IP: CallerIpAddress
+// Detection hypothesis: Virtual machine extension installation or update. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved monitoring, patching and configuration agents.
+// Investigation: Inspect extension publisher, type and deployment authorization; do not infer execution from a write.
+// Validation: Successful extension write matches; failed write does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azureactivity
+// ATT&CK: https://attack.mitre.org/
+
+AzureActivity
+| where TimeGenerated > ago(30m)
+| where OperationNameValue in~ ("Microsoft.Compute/virtualMachines/extensions/write")
+| where ActivityStatusValue in~ ("Success", "Succeeded")
+| project TimeGenerated, OperationNameValue, Caller, CallerIpAddress, SubscriptionId, ResourceGroup, ResourceId, CorrelationId, Properties

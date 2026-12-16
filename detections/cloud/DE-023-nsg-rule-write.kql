@@ -1,0 +1,18 @@
+// DE-023 | Successful network security group rule write or deletion
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AzureActivity
+// MITRE ATT&CK: T1562.007 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Azure resource: ResourceId; IP: CallerIpAddress
+// Detection hypothesis: Successful network security group rule write or deletion. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved IaC and connectivity changes.
+// Investigation: Compare effective rules, direction, scope and exposed ports with approved baseline.
+// Validation: Successful listed rule change matches; read does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azureactivity
+// ATT&CK: https://attack.mitre.org/
+
+AzureActivity
+| where TimeGenerated > ago(30m)
+| where OperationNameValue in~ ("Microsoft.Network/networkSecurityGroups/securityRules/write", "Microsoft.Network/networkSecurityGroups/securityRules/delete")
+| where ActivityStatusValue in~ ("Success", "Succeeded")
+| project TimeGenerated, OperationNameValue, Caller, CallerIpAddress, SubscriptionId, ResourceGroup, ResourceId, CorrelationId, Properties

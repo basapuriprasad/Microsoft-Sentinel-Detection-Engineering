@@ -1,0 +1,17 @@
+// DE-041 | Windows audit policy changed
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SecurityEvent
+// MITRE ATT&CK: T1562.002 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Host: Computer; Account: Account (inspect raw event for actor vs target)
+// Detection hypothesis: Windows audit policy changed. A match requires contextual review, not automatic containment.
+// False positives / tuning: Group Policy deployment, baseline updates.
+// Investigation: Inspect subcategory change and whether auditing was reduced; verify change control.
+// Validation: 4719 matches; unrelated event does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityevent
+// ATT&CK: https://attack.mitre.org/
+
+SecurityEvent
+| where TimeGenerated > ago(30m)
+| where EventID in (4719)
+| project TimeGenerated, Computer, Account, EventID, Activity

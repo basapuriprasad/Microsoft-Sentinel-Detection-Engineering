@@ -1,0 +1,20 @@
+// DE-015 | Successful sign-ins from multiple countries in one hour
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SigninLogs
+// MITRE ATT&CK: T1078.004 (potential)
+// Suggested severity: Medium; schedule: 30m; lookback: 1h
+// Suggested entity mapping / investigation keys: Account: UserPrincipalName
+// Detection hypothesis: Successful sign-ins from multiple countries in one hour. A match requires contextual review, not automatic containment.
+// False positives / tuning: VPN egress, travel, inaccurate IP geolocation; this is not impossible-travel calculation.
+// Investigation: Compare device, MFA, timestamps and travel records.
+// Validation: Two successful countries in lookback match; same country twice does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs
+// ATT&CK: https://attack.mitre.org/
+
+SigninLogs
+| where TimeGenerated > ago(1h)
+| where ResultType == "0" and isnotempty(UserPrincipalName)
+| extend Country=tostring(LocationDetails.countryOrRegion), UserPrincipalName=tolower(UserPrincipalName)
+| where isnotempty(Country)
+| summarize Countries=dcount(Country), Locations=make_set(Country, 20), IPs=make_set(IPAddress, 30), TimeGenerated=max(TimeGenerated) by UserPrincipalName
+| where Countries >= 2

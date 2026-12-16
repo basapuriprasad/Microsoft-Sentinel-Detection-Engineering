@@ -1,0 +1,29 @@
+// DE-069 | External guest invitation followed by directory role addition
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AuditLogs
+// MITRE ATT&CK: T1136.003; T1098.003 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 1h
+// Suggested entity mapping / investigation keys: Account object ID: TargetId; account: Inviter
+// Detection hypothesis: External guest invitation followed by directory role addition. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved B2B administrator onboarding; target schema and role operation names vary.
+// Investigation: Confirm object identity, role definition and privilege scope; inspect PIM/change approvals.
+// Validation: Same user object ID in invitation then role grant matches; different ID does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs
+// ATT&CK: https://attack.mitre.org/
+
+let Guests=AuditLogs
+| where TimeGenerated > ago(1h)
+| where OperationName =~ "Invite external user" and Result =~ "success"
+| mv-expand Target=TargetResources
+| extend TargetId=tostring(Target.id)
+| where isnotempty(TargetId) and tostring(Target.type) =~ "User"
+| project TargetId, InviteTime=TimeGenerated, Inviter=tostring(InitiatedBy.user.userPrincipalName);
+AuditLogs
+| where TimeGenerated > ago(1h)
+| where OperationName =~ "Add member to role" and Result =~ "success"
+| mv-expand Target=TargetResources
+| extend TargetId=tostring(Target.id)
+| where isnotempty(TargetId) and tostring(Target.type) =~ "User"
+| join kind=inner Guests on TargetId
+| where TimeGenerated between (InviteTime .. InviteTime + 30m) and TimeGenerated > ago(15m)
+| project TimeGenerated, TargetId, InviteTime, Inviter, RoleActor=tostring(InitiatedBy.user.userPrincipalName), TargetResources, CorrelationId

@@ -1,0 +1,17 @@
+// DE-063 | AWS KMS key disabled or scheduled for deletion
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AWSCloudTrail
+// MITRE ATT&CK: T1485 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: AWS principal: UserIdentityArn (custom detail); IP: SourceIpAddress when valid
+// Detection hypothesis: AWS KMS key disabled or scheduled for deletion. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved retirement and rotation.
+// Investigation: Identify key dependencies, deletion window, account and change approval.
+// Validation: Successful DisableKey matches; DescribeKey does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/awscloudtrail
+// ATT&CK: https://attack.mitre.org/
+
+AWSCloudTrail
+| where TimeGenerated > ago(30m)
+| where EventSource =~ "kms.amazonaws.com" and EventName in ("DisableKey","ScheduleKeyDeletion") and isempty(ErrorCode)
+| project TimeGenerated, EventSource, EventName, UserIdentityArn, UserIdentityType, SourceIpAddress, AWSRegion, RecipientAccountId, AwsEventId, RequestParameters, ErrorCode

@@ -1,0 +1,17 @@
+// DE-056 | AWS root principal management activity
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AWSCloudTrail
+// MITRE ATT&CK: T1078.004 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: AWS principal: UserIdentityArn (custom detail); IP: SourceIpAddress when valid
+// Detection hypothesis: AWS root principal management activity. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved root-only tasks and account setup.
+// Investigation: Verify account, root usage authorization, MFA context and API action.
+// Validation: Successful root management event matches; assumed role does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/awscloudtrail
+// ATT&CK: https://attack.mitre.org/
+
+AWSCloudTrail
+| where TimeGenerated > ago(30m)
+| where UserIdentityType =~ "Root" and ManagementEvent == true and isempty(ErrorCode)
+| project TimeGenerated, EventSource, EventName, UserIdentityArn, UserIdentityType, SourceIpAddress, AWSRegion, RecipientAccountId, AwsEventId, RequestParameters, ErrorCode

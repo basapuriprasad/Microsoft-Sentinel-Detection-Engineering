@@ -1,0 +1,17 @@
+// DE-062 | AWS S3 public access block configuration change
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AWSCloudTrail
+// MITRE ATT&CK: T1530 (contextual exposure)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: AWS principal: UserIdentityArn (custom detail); IP: SourceIpAddress when valid
+// Detection hypothesis: AWS S3 public access block configuration change. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved hardening or account-level changes; not every write weakens protection; verify event names locally.
+// Investigation: Inspect requested settings, bucket policy, access analyzer and effective account block.
+// Validation: Successful listed action matches; read action does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/awscloudtrail
+// ATT&CK: https://attack.mitre.org/
+
+AWSCloudTrail
+| where TimeGenerated > ago(30m)
+| where EventSource in~ ("s3.amazonaws.com","s3control.amazonaws.com") and EventName in ("PutBucketPublicAccessBlock","DeleteBucketPublicAccessBlock","PutAccountPublicAccessBlock","DeleteAccountPublicAccessBlock","PutPublicAccessBlock","DeletePublicAccessBlock") and isempty(ErrorCode)
+| project TimeGenerated, EventSource, EventName, UserIdentityArn, UserIdentityType, SourceIpAddress, AWSRegion, RecipientAccountId, AwsEventId, RequestParameters, ErrorCode

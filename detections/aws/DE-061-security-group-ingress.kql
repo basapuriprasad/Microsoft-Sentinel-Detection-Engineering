@@ -1,0 +1,17 @@
+// DE-061 | AWS security group ingress authorization or modification
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AWSCloudTrail
+// MITRE ATT&CK: T1562.007 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: AWS principal: UserIdentityArn (custom detail); IP: SourceIpAddress when valid
+// Detection hypothesis: AWS security group ingress authorization or modification. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved application and network updates; ModifySecurityGroupRules can affect egress too.
+// Investigation: Inspect request JSON, rule direction, CIDRs, ports, affected ENIs and change request.
+// Validation: Successful listed API matches; unrelated describe call does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/awscloudtrail
+// ATT&CK: https://attack.mitre.org/
+
+AWSCloudTrail
+| where TimeGenerated > ago(30m)
+| where EventSource =~ "ec2.amazonaws.com" and EventName in ("AuthorizeSecurityGroupIngress","ModifySecurityGroupRules") and isempty(ErrorCode)
+| project TimeGenerated, EventSource, EventName, UserIdentityArn, UserIdentityType, SourceIpAddress, AWSRegion, RecipientAccountId, AwsEventId, RequestParameters, ErrorCode

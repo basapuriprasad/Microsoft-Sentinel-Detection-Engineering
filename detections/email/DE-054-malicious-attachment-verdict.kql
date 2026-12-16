@@ -1,0 +1,17 @@
+// DE-054 | Malicious attachment verdict in email telemetry
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: EmailAttachmentInfo
+// MITRE ATT&CK: T1566.001 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: MailMessage: NetworkMessageId; FileHash: SHA256
+// Detection hypothesis: Malicious attachment verdict in email telemetry. A match requires contextual review, not automatic containment.
+// False positives / tuning: Test files, retrospective verdict changes and false positives.
+// Investigation: Join message delivery state and endpoint file evidence by message ID/hash.
+// Validation: Malware verdict matches; benign verdict does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/emailattachmentinfo
+// ATT&CK: https://attack.mitre.org/
+
+EmailAttachmentInfo
+| where TimeGenerated > ago(30m)
+| where ThreatTypes has "Malware"
+| project TimeGenerated, NetworkMessageId, RecipientEmailAddress, FileName, SHA256, ThreatTypes

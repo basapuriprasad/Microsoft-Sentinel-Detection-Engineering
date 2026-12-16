@@ -1,0 +1,17 @@
+// DE-058 | AWS IAM access key creation
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AWSCloudTrail
+// MITRE ATT&CK: T1098.001 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: AWS principal: UserIdentityArn (custom detail); IP: SourceIpAddress when valid
+// Detection hypothesis: AWS IAM access key creation. A match requires contextual review, not automatic containment.
+// False positives / tuning: Authorized rotation and provisioning.
+// Investigation: Identify target IAM identity and approved rotation; check subsequent usage without exposing credentials.
+// Validation: Successful CreateAccessKey matches; DeleteAccessKey does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/awscloudtrail
+// ATT&CK: https://attack.mitre.org/
+
+AWSCloudTrail
+| where TimeGenerated > ago(30m)
+| where EventSource =~ "iam.amazonaws.com" and EventName == "CreateAccessKey" and isempty(ErrorCode)
+| project TimeGenerated, EventSource, EventName, UserIdentityArn, UserIdentityType, SourceIpAddress, AWSRegion, RecipientAccountId, AwsEventId, RequestParameters, ErrorCode

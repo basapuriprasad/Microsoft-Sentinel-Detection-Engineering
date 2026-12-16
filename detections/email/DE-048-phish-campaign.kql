@@ -1,0 +1,18 @@
+// DE-048 | Phishing verdict campaign targeting multiple recipients
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: EmailEvents
+// MITRE ATT&CK: T1566 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Account: SenderFromAddress
+// Detection hypothesis: Phishing verdict campaign targeting multiple recipients. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved simulation or forwarded duplicates; include blocked mail when assessing campaign reach.
+// Investigation: Review message IDs, cluster, delivery outcomes and targeted business units.
+// Validation: Five distinct recipients with same sender and subject match; one recipient does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/emailevents
+// ATT&CK: https://attack.mitre.org/
+
+EmailEvents
+| where TimeGenerated > ago(30m)
+| where ThreatTypes has "Phish" and isnotempty(SenderFromAddress)
+| summarize Recipients=dcount(RecipientEmailAddress), Messages=dcount(NetworkMessageId), TimeGenerated=max(TimeGenerated) by SenderFromAddress, Subject
+| where Recipients >= 5

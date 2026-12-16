@@ -1,0 +1,19 @@
+// DE-034 | Palo Alto permitted inbound remote administration traffic
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: CommonSecurityLog
+// MITRE ATT&CK: T1133 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: IP: SourceIP / DestinationIP
+// Detection hypothesis: Palo Alto permitted inbound remote administration traffic. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved bastions, VPN, NAT mapping artifacts; direction is inferred from IP classes.
+// Investigation: Verify translated IPs, zones, asset exposure and MFA/approved access.
+// Validation: Allowed non-private-to-private port 3389 matches; private-to-private does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog
+// ATT&CK: https://attack.mitre.org/
+
+CommonSecurityLog
+| where TimeGenerated > ago(30m)
+| where DeviceVendor has "Palo Alto"
+| where ipv4_is_private(SourceIP) == false and ipv4_is_private(DestinationIP) == true
+| where DeviceAction in~ ("allow","accept") and DestinationPort in (22,3389,5985,5986)
+| project TimeGenerated, SourceIP, DestinationIP, DestinationPort, DeviceAction, ApplicationProtocol

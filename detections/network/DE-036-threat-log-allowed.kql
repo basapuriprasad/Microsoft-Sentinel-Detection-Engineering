@@ -1,0 +1,19 @@
+// DE-036 | Palo Alto threat-classified event with allowed action
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: CommonSecurityLog
+// MITRE ATT&CK: Contextual threat telemetry; technique depends on signature
+// Suggested severity: High; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: IP: SourceIP / DestinationIP
+// Detection hypothesis: Palo Alto threat-classified event with allowed action. A match requires contextual review, not automatic containment.
+// False positives / tuning: Vendor threat labels and alert-only policies vary; confirm CEF mapping.
+// Investigation: Inspect threat signature, severity, enforcement action and endpoint telemetry.
+// Validation: Threat-classified alert/allow row matches; deny-only or unrelated category does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog
+// ATT&CK: https://attack.mitre.org/
+
+CommonSecurityLog
+| where TimeGenerated > ago(30m)
+| where DeviceVendor has "Palo Alto"
+| where Activity has "threat" or DeviceEventCategory has "threat"
+| where DeviceAction in~ ("allow","alert")
+| project TimeGenerated, SourceIP, DestinationIP, DestinationPort, Activity, DeviceEventCategory, DeviceAction, Message

@@ -1,0 +1,20 @@
+// DE-038 | Palo Alto denied connections followed by allowed connection
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: CommonSecurityLog
+// MITRE ATT&CK: Contextual policy change or access attempt; no direct technique asserted
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: IP: SourceIP / DestinationIP
+// Detection hypothesis: Palo Alto denied connections followed by allowed connection. A match requires contextual review, not automatic containment.
+// False positives / tuning: Policy rollout, legitimate retries and different firewall rules.
+// Investigation: Compare policy and NAT mappings, session outcome, change window and target application.
+// Validation: 10 denied then 1 allowed row for same tuple matches; allow before denials does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog
+// ATT&CK: https://attack.mitre.org/
+
+CommonSecurityLog
+| where TimeGenerated > ago(30m)
+| where DeviceVendor has "Palo Alto"
+| where isnotempty(SourceIP) and isnotempty(DestinationIP) and DestinationPort > 0
+| summarize Denied=countif(DeviceAction in~ ("deny","drop","block")), Allowed=countif(DeviceAction in~ ("allow","accept")), LastDeny=maxif(TimeGenerated,DeviceAction in~ ("deny","drop","block")), LastAllow=maxif(TimeGenerated,DeviceAction in~ ("allow","accept")) by SourceIP, DestinationIP, DestinationPort
+| where Denied >= 10 and Allowed >= 1 and LastAllow > LastDeny
+| extend TimeGenerated=LastAllow

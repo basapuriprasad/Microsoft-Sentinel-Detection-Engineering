@@ -1,0 +1,19 @@
+// DE-033 | Palo Alto permitted outbound remote administration traffic
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: CommonSecurityLog
+// MITRE ATT&CK: T1021 (contextual)
+// Suggested severity: Low; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: IP: SourceIP / DestinationIP
+// Detection hypothesis: Palo Alto permitted outbound remote administration traffic. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved remote administration, bastions, managed vendors.
+// Investigation: Confirm destination ownership, administrative authorization and effective egress policy.
+// Validation: Allowed private-to-non-private port 22 matches; denied or port 443 does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog
+// ATT&CK: https://attack.mitre.org/
+
+CommonSecurityLog
+| where TimeGenerated > ago(30m)
+| where DeviceVendor has "Palo Alto"
+| where ipv4_is_private(SourceIP) == true and ipv4_is_private(DestinationIP) == false
+| where DeviceAction in~ ("allow","accept") and DestinationPort in (22,3389,5985,5986)
+| project TimeGenerated, SourceIP, DestinationIP, DestinationPort, DeviceAction, ApplicationProtocol

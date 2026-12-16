@@ -1,0 +1,27 @@
+// DE-070 | Windows remote interactive failures followed by success
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SecurityEvent
+// MITRE ATT&CK: T1110.001; T1021.001 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 1h
+// Suggested entity mapping / investigation keys: Account: Account; Host: Computer; IP: IpAddress
+// Detection hypothesis: Windows remote interactive failures followed by success. A match requires contextual review, not automatic containment.
+// False positives / tuning: Stale credentials, approved troubleshooting; account normalization varies by domain format.
+// Investigation: Verify successful session, endpoint process activity, account privileges and source ownership.
+// Validation: 10 failures then success same host/account/IP matches; different host does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityevent
+// ATT&CK: https://attack.mitre.org/
+
+let Fails=SecurityEvent
+| where TimeGenerated > ago(1h)
+| where EventID == 4625 and toint(LogonType)==10
+| where isnotempty(Account) and isnotempty(IpAddress) and IpAddress !in ("-","::1","127.0.0.1")
+| extend AccountKey=tolower(Account), HostKey=tolower(Computer)
+| summarize Failures=count(), LastFailure=max(TimeGenerated) by AccountKey, HostKey, IpAddress
+| where Failures >= 10;
+SecurityEvent
+| where TimeGenerated > ago(1h)
+| where EventID == 4624 and toint(LogonType)==10
+| extend AccountKey=tolower(Account), HostKey=tolower(Computer)
+| join kind=inner Fails on AccountKey, HostKey, IpAddress
+| where TimeGenerated > LastFailure and TimeGenerated <= LastFailure + 30m and TimeGenerated > ago(15m)
+| project TimeGenerated, Account, Computer, IpAddress, Failures, LastFailure, EventID

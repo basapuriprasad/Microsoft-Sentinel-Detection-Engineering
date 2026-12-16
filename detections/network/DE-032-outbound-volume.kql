@@ -1,0 +1,20 @@
+// DE-032 | Palo Alto high outbound byte volume to public IP
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: CommonSecurityLog
+// MITRE ATT&CK: T1041 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: IP: SourceIP / DestinationIP
+// Detection hypothesis: Palo Alto high outbound byte volume to public IP. A match requires contextual review, not automatic containment.
+// False positives / tuning: Backups, cloud sync, CDN uploads; byte direction must be verified. Non-private is not necessarily globally routable.
+// Investigation: Check asset owner, egress destination, session deduplication and approved transfer.
+// Validation: 500 MB aggregate from private source to non-private IPv4 matches; lower volume does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog
+// ATT&CK: https://attack.mitre.org/
+
+CommonSecurityLog
+| where TimeGenerated > ago(30m)
+| where DeviceVendor has "Palo Alto"
+| where ipv4_is_private(SourceIP) == true and ipv4_is_private(DestinationIP) == false
+| where DeviceAction in~ ("allow","accept") and SentBytes > 0
+| summarize TotalBytes=sum(SentBytes), TimeGenerated=max(TimeGenerated) by SourceIP, DestinationIP, Window=bin(TimeGenerated,15m)
+| where TotalBytes >= 500000000

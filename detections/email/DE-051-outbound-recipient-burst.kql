@@ -1,0 +1,18 @@
+// DE-051 | Outbound sender with unusually broad recipient fan-out
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: EmailEvents
+// MITRE ATT&CK: T1078.004 (contextual)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Account: SenderFromAddress
+// Detection hypothesis: Outbound sender with unusually broad recipient fan-out. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved marketing, bulk mail and distribution lists; baseline service accounts.
+// Investigation: Check sender authentication, message samples and outbound spam alerts.
+// Validation: 100 distinct recipients within bucket match; repeated same recipient does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/emailevents
+// ATT&CK: https://attack.mitre.org/
+
+EmailEvents
+| where TimeGenerated > ago(30m)
+| where EmailDirection =~ "Outbound" and isnotempty(SenderFromAddress)
+| summarize Recipients=dcount(RecipientEmailAddress), Messages=dcount(NetworkMessageId), TimeGenerated=max(TimeGenerated) by SenderFromAddress, Window=bin(TimeGenerated,15m)
+| where Recipients >= 100

@@ -1,0 +1,17 @@
+// DE-053 | Threat-classified Safe Links click-through
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: UrlClickEvents
+// MITRE ATT&CK: T1204.001 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Account: AccountUpn; IP: IPAddress; URL: Url
+// Detection hypothesis: Threat-classified Safe Links click-through. A match requires contextual review, not automatic containment.
+// False positives / tuning: Simulation, verdict error and repeated click events; deduplicate by ReportId as needed.
+// Investigation: Review click time, destination, sign-in and endpoint events; confirm user impact.
+// Validation: Phish + true matches; false does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/urlclickevents
+// ATT&CK: https://attack.mitre.org/
+
+UrlClickEvents
+| where TimeGenerated > ago(30m)
+| where ThreatTypes has_any ("Phish","Malware") and IsClickedThrough == true
+| project TimeGenerated, AccountUpn, IPAddress, Url, NetworkMessageId, ActionType, ThreatTypes, ReportId

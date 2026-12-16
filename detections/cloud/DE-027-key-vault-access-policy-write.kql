@@ -1,0 +1,18 @@
+// DE-027 | Key Vault access policy modification
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AzureActivity
+// MITRE ATT&CK: T1098.003 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Azure resource: ResourceId; IP: CallerIpAddress
+// Detection hypothesis: Key Vault access policy modification. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved secret-access grants and access model migration.
+// Investigation: Inspect changed identities, permissions, RBAC mode and key vault logs.
+// Validation: Successful access policy write matches; failed write does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azureactivity
+// ATT&CK: https://attack.mitre.org/
+
+AzureActivity
+| where TimeGenerated > ago(30m)
+| where OperationNameValue in~ ("Microsoft.KeyVault/vaults/accessPolicies/write")
+| where ActivityStatusValue in~ ("Success", "Succeeded")
+| project TimeGenerated, OperationNameValue, Caller, CallerIpAddress, SubscriptionId, ResourceGroup, ResourceId, CorrelationId, Properties

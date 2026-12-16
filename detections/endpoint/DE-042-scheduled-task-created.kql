@@ -1,0 +1,17 @@
+// DE-042 | Windows scheduled task created
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SecurityEvent
+// MITRE ATT&CK: T1053.005 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Host: Computer; Account: Account (inspect raw event for actor vs target)
+// Detection hypothesis: Windows scheduled task created. A match requires contextual review, not automatic containment.
+// False positives / tuning: Software deployment, maintenance tasks.
+// Investigation: Review task name, XML/action, creator, execution history and signer.
+// Validation: 4698 matches; scheduled task deletion does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityevent
+// ATT&CK: https://attack.mitre.org/
+
+SecurityEvent
+| where TimeGenerated > ago(30m)
+| where EventID in (4698)
+| project TimeGenerated, Computer, Account, EventID, Activity

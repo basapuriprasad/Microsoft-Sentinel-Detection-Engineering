@@ -1,0 +1,17 @@
+// DE-043 | Windows service installation audit event
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SecurityEvent
+// MITRE ATT&CK: T1543.003 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Host: Computer; Account: Account (inspect raw event for actor vs target)
+// Detection hypothesis: Windows service installation audit event. A match requires contextual review, not automatic containment.
+// False positives / tuning: Approved agents and software installation; ensure audit policy collects event 4697.
+// Investigation: Review service executable, signer, account and install ticket.
+// Validation: 4697 matches; unrelated event does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityevent
+// ATT&CK: https://attack.mitre.org/
+
+SecurityEvent
+| where TimeGenerated > ago(30m)
+| where EventID in (4697)
+| project TimeGenerated, Computer, Account, EventID, Activity

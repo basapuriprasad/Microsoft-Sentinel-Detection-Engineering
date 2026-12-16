@@ -1,0 +1,17 @@
+// DE-046 | PowerShell process with encoded command argument
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: DeviceProcessEvents
+// MITRE ATT&CK: T1059.001; T1027 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Host: DeviceName; process command line: ProcessCommandLine; SHA1: SHA1
+// Detection hypothesis: PowerShell process with encoded command argument. A match requires contextual review, not automatic containment.
+// False positives / tuning: Legitimate administrative scripts; limited to explicit parameter spellings.
+// Investigation: Review script origin and authorized automation, parent process, signer and endpoint alerts.
+// Validation: PowerShell with -EncodedCommand argument matches; normal version query does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents
+// ATT&CK: https://attack.mitre.org/
+
+DeviceProcessEvents
+| where TimeGenerated > ago(30m)
+| where FileName in~ ("powershell.exe","pwsh.exe") and ProcessCommandLine matches regex @"(?i)(^|\s)-(encodedcommand|enc)(\s|:|$)"
+| project TimeGenerated, DeviceName, DeviceId, AccountName, FileName, ProcessCommandLine, InitiatingProcessFileName, SHA1

@@ -1,0 +1,20 @@
+// DE-035 | Palo Alto repeated allowed high-port egress
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: CommonSecurityLog
+// MITRE ATT&CK: Contextual network anomaly; no direct technique asserted
+// Suggested severity: Low; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: IP: SourceIP / DestinationIP
+// Detection hypothesis: Palo Alto repeated allowed high-port egress. A match requires contextual review, not automatic containment.
+// False positives / tuning: Legitimate peer-to-peer and dynamic port services; high port alone is not malicious.
+// Investigation: Review application identification, endpoint owner and approved network policy.
+// Validation: 20 allowed rows to same high destination port match; 19 do not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog
+// ATT&CK: https://attack.mitre.org/
+
+CommonSecurityLog
+| where TimeGenerated > ago(30m)
+| where DeviceVendor has "Palo Alto"
+| where ipv4_is_private(SourceIP) == true and ipv4_is_private(DestinationIP) == false
+| where DeviceAction in~ ("allow","accept") and DestinationPort >= 49152
+| summarize Sessions=count(), TimeGenerated=max(TimeGenerated) by SourceIP, DestinationIP, DestinationPort, Window=bin(TimeGenerated,15m)
+| where Sessions >= 20

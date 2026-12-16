@@ -1,0 +1,18 @@
+// DE-025 | Azure diagnostic settings removed
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AzureActivity
+// MITRE ATT&CK: T1562.008 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Azure resource: ResourceId; IP: CallerIpAddress
+// Detection hypothesis: Azure diagnostic settings removed. A match requires contextual review, not automatic containment.
+// False positives / tuning: Resource retirement or logging migration.
+// Investigation: Confirm replacement telemetry, resource status, actor and approval; restore logging if authorized.
+// Validation: Successful deletion matches; failed deletion does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azureactivity
+// ATT&CK: https://attack.mitre.org/
+
+AzureActivity
+| where TimeGenerated > ago(30m)
+| where OperationNameValue in~ ("Microsoft.Insights/diagnosticSettings/delete")
+| where ActivityStatusValue in~ ("Success", "Succeeded")
+| project TimeGenerated, OperationNameValue, Caller, CallerIpAddress, SubscriptionId, ResourceGroup, ResourceId, CorrelationId, Properties

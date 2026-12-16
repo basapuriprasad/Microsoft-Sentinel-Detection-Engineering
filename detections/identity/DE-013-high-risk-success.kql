@@ -1,0 +1,17 @@
+// DE-013 | Successful sign-in with high sign-in risk
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SigninLogs
+// MITRE ATT&CK: T1078.004 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Account: UserPrincipalName; IP: IPAddress
+// Detection hypothesis: Successful sign-in with high sign-in risk. A match requires contextual review, not automatic containment.
+// False positives / tuning: VPN travel, atypical legitimate activity; requires Entra risk visibility/licensing.
+// Investigation: Review risk detections, device and session, MFA and account history.
+// Validation: Successful high-risk row matches; failed or low-risk row does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs
+// ATT&CK: https://attack.mitre.org/
+
+SigninLogs
+| where TimeGenerated > ago(30m)
+| where ResultType == "0" and RiskLevelDuringSignIn =~ "high"
+| project TimeGenerated, UserPrincipalName, IPAddress, AppDisplayName, RiskLevelDuringSignIn, ConditionalAccessStatus, CorrelationId

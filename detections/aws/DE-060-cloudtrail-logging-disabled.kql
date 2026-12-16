@@ -1,0 +1,17 @@
+// DE-060 | AWS CloudTrail logging stop or trail deletion
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AWSCloudTrail
+// MITRE ATT&CK: T1562.008 (potential)
+// Suggested severity: High; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: AWS principal: UserIdentityArn (custom detail); IP: SourceIpAddress when valid
+// Detection hypothesis: AWS CloudTrail logging stop or trail deletion. A match requires contextual review, not automatic containment.
+// False positives / tuning: Trail migration, sandbox teardown.
+// Investigation: Confirm organization trail coverage, actor and approval; restore telemetry via authorized process.
+// Validation: Successful StopLogging matches; StartLogging does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/awscloudtrail
+// ATT&CK: https://attack.mitre.org/
+
+AWSCloudTrail
+| where TimeGenerated > ago(30m)
+| where EventSource =~ "cloudtrail.amazonaws.com" and EventName in ("StopLogging","DeleteTrail") and isempty(ErrorCode)
+| project TimeGenerated, EventSource, EventName, UserIdentityArn, UserIdentityType, SourceIpAddress, AWSRegion, RecipientAccountId, AwsEventId, RequestParameters, ErrorCode

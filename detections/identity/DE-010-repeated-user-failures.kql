@@ -1,0 +1,19 @@
+// DE-010 | Repeated invalid credentials against one account
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SigninLogs
+// MITRE ATT&CK: T1110.001 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Account: UserPrincipalName
+// Detection hypothesis: Repeated invalid credentials against one account. A match requires contextual review, not automatic containment.
+// False positives / tuning: Stale saved passwords and application retries; tune by account type.
+// Investigation: Inspect failure reasons, source IPs and subsequent successes.
+// Validation: 10 failures for one account in one bucket match; 9 do not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs
+// ATT&CK: https://attack.mitre.org/
+
+SigninLogs
+| where TimeGenerated > ago(30m)
+| where ResultType == "50126" and isnotempty(UserPrincipalName)
+| extend UserPrincipalName=tolower(UserPrincipalName)
+| summarize Failures=count(), IPs=make_set(IPAddress, 30), TimeGenerated=max(TimeGenerated) by UserPrincipalName, Window=bin(TimeGenerated, 15m)
+| where Failures >= 10

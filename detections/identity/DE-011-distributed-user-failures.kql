@@ -1,0 +1,19 @@
+// DE-011 | Distributed invalid-credential attempts against one account
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: SigninLogs
+// MITRE ATT&CK: T1110.001 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Account: UserPrincipalName
+// Detection hypothesis: Distributed invalid-credential attempts against one account. A match requires contextual review, not automatic containment.
+// False positives / tuning: Mobile VPN changes, shared service accounts; baseline distinct IPs.
+// Investigation: Check ASNs, device identifiers and successful logins.
+// Validation: 10 failures across 5 IPs match; same events from one IP do not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs
+// ATT&CK: https://attack.mitre.org/
+
+SigninLogs
+| where TimeGenerated > ago(30m)
+| where ResultType == "50126" and isnotempty(UserPrincipalName) and isnotempty(IPAddress)
+| extend UserPrincipalName=tolower(UserPrincipalName)
+| summarize Failures=count(), IPCount=dcount(IPAddress), IPs=make_set(IPAddress, 50), TimeGenerated=max(TimeGenerated) by UserPrincipalName, Window=bin(TimeGenerated, 15m)
+| where Failures >= 10 and IPCount >= 5

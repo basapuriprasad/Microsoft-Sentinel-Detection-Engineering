@@ -1,0 +1,19 @@
+// DE-065 | AWS principal with repeated authorization failures
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AWSCloudTrail
+// MITRE ATT&CK: T1087 / T1580 (contextual; depends on API)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: AWS principal: UserIdentityArn; account: RecipientAccountId
+// Detection hypothesis: AWS principal with repeated authorization failures. A match requires contextual review, not automatic containment.
+// False positives / tuning: Misconfigured IAM role, SDK retries and deployment failures.
+// Investigation: Inspect API list, denied resources, actor history and eventual successful calls.
+// Validation: 20 authorization errors for one principal match; 19 or success rows do not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/awscloudtrail
+// ATT&CK: https://attack.mitre.org/
+
+AWSCloudTrail
+| where TimeGenerated > ago(30m)
+| where ErrorCode has "AccessDenied" or ErrorCode in~ ("UnauthorizedOperation","Client.UnauthorizedOperation")
+| where isnotempty(UserIdentityArn)
+| summarize Failures=count(), APIs=make_set(EventName,50), IPs=make_set(SourceIpAddress,30), TimeGenerated=max(TimeGenerated) by UserIdentityArn, RecipientAccountId, Window=bin(TimeGenerated,15m)
+| where Failures >= 20

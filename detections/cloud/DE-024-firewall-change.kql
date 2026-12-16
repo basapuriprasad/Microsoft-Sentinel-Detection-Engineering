@@ -1,0 +1,18 @@
+// DE-024 | Azure Firewall or firewall policy modification
+// Status: draft candidate; live execution and production validation pending.
+// Data sources: AzureActivity
+// MITRE ATT&CK: T1562.007 (potential)
+// Suggested severity: Medium; schedule: 15m; lookback: 30m
+// Suggested entity mapping / investigation keys: Azure resource: ResourceId; IP: CallerIpAddress
+// Detection hypothesis: Azure Firewall or firewall policy modification. A match requires contextual review, not automatic containment.
+// False positives / tuning: Network change windows and policy deployments.
+// Investigation: Review rule diffs, permitted destinations and administrator activity.
+// Validation: Successful firewall policy change matches; failed change does not. Use synthetic rows or authorized lab events; record observed results.
+// Schema references: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azureactivity
+// ATT&CK: https://attack.mitre.org/
+
+AzureActivity
+| where TimeGenerated > ago(30m)
+| where OperationNameValue in~ ("Microsoft.Network/azureFirewalls/write", "Microsoft.Network/firewallPolicies/write", "Microsoft.Network/firewallPolicies/ruleCollectionGroups/write", "Microsoft.Network/firewallPolicies/ruleCollectionGroups/delete")
+| where ActivityStatusValue in~ ("Success", "Succeeded")
+| project TimeGenerated, OperationNameValue, Caller, CallerIpAddress, SubscriptionId, ResourceGroup, ResourceId, CorrelationId, Properties
