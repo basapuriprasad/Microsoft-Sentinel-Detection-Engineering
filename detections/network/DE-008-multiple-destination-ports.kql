@@ -1,0 +1,25 @@
+// Potential network port scan
+// Status: draft / not executed in a live workspace
+// Table: CommonSecurityLog
+// MITRE ATT&CK: T1046 (potential)
+// Suggested severity: Medium
+// Suggested frequency / lookback: 10m / 20m
+// Suggested mapping: IP Address ← SourceIP; IP Address ← DestinationIP
+// Logic: One source contacts at least 20 distinct destination ports on one destination in ten minutes. Requires CEF telemetry that records attempted connections.
+// False positives and tuning: Authorized vulnerability scanners, monitoring systems, legitimate multi-port services. Tune for firewall logging and NAT.
+// Investigation: Check device action, source ownership, destination criticality and endpoint telemetry. Do not infer successful access from connection counts.
+// Expected validation: Mock 20 distinct positive destination ports for one source/destination pair in a bucket; repeated traffic to one port should not match.
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/commonsecuritylog
+
+CommonSecurityLog
+| where TimeGenerated > ago(20m)
+| where isnotempty(SourceIP) and isnotempty(DestinationIP)
+| where DestinationPort between (1 .. 65535)
+| summarize PortCount = dcount(DestinationPort), Events = count(),
+    Ports = make_set(DestinationPort, 100), Actions = make_set(DeviceAction, 20),
+    LastSeen = max(TimeGenerated)
+    by SourceIP, DestinationIP, WindowStart = bin(TimeGenerated, 10m)
+| where PortCount >= 20
+| extend TimeGenerated = LastSeen
+| project TimeGenerated, WindowStart, SourceIP, DestinationIP,
+    PortCount, Events, Ports, Actions

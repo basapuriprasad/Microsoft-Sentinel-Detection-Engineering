@@ -1,0 +1,17 @@
+// Expected: only 192.0.2.10; FailedAttempts=20, TargetedUsers=5.
+let Anchor = bin(now(), 15m);
+let Positive = range i from 1 to 20 step 1
+| project TimeGenerated=Anchor, IPAddress="192.0.2.10", ResultType="50126",
+    UserPrincipalName=strcat("lab-user-", tostring(i % 5), "@example.invalid");
+let Negative = range i from 1 to 20 step 1
+| project TimeGenerated=Anchor, IPAddress="192.0.2.11", ResultType="50126",
+    UserPrincipalName="lab-single@example.invalid";
+union Positive, Negative
+| where ResultType == "50126"
+| where isnotempty(IPAddress) and isnotempty(UserPrincipalName)
+| extend UserPrincipalName=tolower(UserPrincipalName)
+| summarize FailedAttempts=count(), TargetedUsers=dcount(UserPrincipalName),
+    Users=make_set(UserPrincipalName, 100), LastSeen=max(TimeGenerated)
+    by IPAddress, WindowStart=bin(TimeGenerated, 15m)
+| where FailedAttempts >= 20 and TargetedUsers >= 5
+| extend TimeGenerated=LastSeen

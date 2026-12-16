@@ -1,0 +1,18 @@
+// Phishing verdict on delivered email
+// Status: draft / not executed in a live workspace
+// Table: EmailEvents
+// MITRE ATT&CK: T1566 (potential)
+// Suggested severity: High
+// Suggested frequency / lookback: 15m / 30m
+// Suggested mapping: MailMessage (NetworkMessageId) ← NetworkMessageId; Mailbox (MailboxPrimaryAddress) ← RecipientEmailAddress
+// Logic: Find Defender for Office 365 messages marked as phishing and delivered. Requires EmailEvents available in the Sentinel workspace; not a Defender custom detection template.
+// False positives and tuning: False-positive verdicts, approved phishing simulations, duplicate detections and messages later remediated by ZAP.
+// Investigation: Check current delivery state in Explorer or post-delivery events, URL clicks, attachments, recipient activity and existing XDR incidents before remediation.
+// Expected validation: A synthetic row with Phish and Delivered should match; Blocked and non-phishing verdicts should not.
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/emailevents
+
+EmailEvents
+| where TimeGenerated > ago(30m)
+| where ThreatTypes has "Phish" and DeliveryAction =~ "Delivered"
+| project TimeGenerated, NetworkMessageId, SenderFromAddress,
+    RecipientEmailAddress, Subject, ThreatTypes, DeliveryAction, DeliveryLocation

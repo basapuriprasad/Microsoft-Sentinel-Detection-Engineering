@@ -1,0 +1,17 @@
+// Expected: only source 192.0.2.20, destination 198.51.100.1; PortCount=20.
+let Anchor=bin(now(), 10m);
+let Positive=range i from 1 to 20 step 1
+| project TimeGenerated=Anchor, SourceIP="192.0.2.20", DestinationIP="198.51.100.1",
+    DestinationPort=toint(10000+i), DeviceAction="deny";
+let Negative=range i from 1 to 30 step 1
+| project TimeGenerated=Anchor, SourceIP="192.0.2.21", DestinationIP="198.51.100.1",
+    DestinationPort=443, DeviceAction="allow";
+union Positive, Negative
+| where isnotempty(SourceIP) and isnotempty(DestinationIP)
+| where DestinationPort between (1 .. 65535)
+| summarize PortCount=dcount(DestinationPort), Events=count(),
+    Ports=make_set(DestinationPort, 100), Actions=make_set(DeviceAction, 20),
+    LastSeen=max(TimeGenerated)
+    by SourceIP, DestinationIP, WindowStart=bin(TimeGenerated, 10m)
+| where PortCount >= 20
+| extend TimeGenerated=LastSeen

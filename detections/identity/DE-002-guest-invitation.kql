@@ -1,0 +1,21 @@
+// Successful external guest invitation
+// Status: draft / not executed in a live workspace
+// Table: AuditLogs
+// MITRE ATT&CK: T1136.003 (contextual)
+// Suggested severity: Low
+// Suggested frequency / lookback: 15m / 30m
+// Suggested mapping: Account (FullName) ← InviterUPN; IP Address ← InviterIP
+// Logic: Surface successful guest invitations for review; an invitation alone is not evidence of malicious activity.
+// False positives and tuning: Approved B2B collaboration, onboarding, automated invitations. Compare with approved change records.
+// Investigation: Confirm inviter, business sponsor, guest identity and subsequent role assignments and sign-ins. Verify app-initiated invitations separately.
+// Expected validation: Use a mock successful Invite external user event with populated InitiatedBy and TargetResources; a failed event must not match.
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs
+
+AuditLogs
+| where TimeGenerated > ago(30m)
+| where OperationName =~ "Invite external user" and Result =~ "success"
+| extend InviterUPN = tostring(InitiatedBy.user.userPrincipalName),
+         InviterIP = tostring(InitiatedBy.user.ipAddress),
+         InviterApp = tostring(InitiatedBy.app.displayName)
+| project TimeGenerated, OperationName, InviterUPN, InviterIP,
+    InviterApp, TargetResources, CorrelationId

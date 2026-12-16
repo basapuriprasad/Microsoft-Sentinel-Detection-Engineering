@@ -1,0 +1,19 @@
+// Successful public IP resource write
+// Status: draft / not executed in a live workspace
+// Table: AzureActivity
+// MITRE ATT&CK: Contextual cloud exposure monitoring; no direct technique asserted
+// Suggested severity: Low
+// Suggested frequency / lookback: 15m / 30m
+// Suggested mapping: IP Address ← CallerIpAddress; Azure resource ID ← ResourceId
+// Logic: Identify successful public IP resource writes, including creation or updates. The event does not prove exposure or attachment.
+// False positives and tuning: Approved network deployments, IaC updates, load balancer changes.
+// Investigation: Check whether the resource was created or updated, attached resource, NSG/firewall rules, public exposure and approved change.
+// Expected validation: A successful Microsoft.Network/publicIPAddresses/write should match; a read or failed write should not.
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azureactivity
+
+AzureActivity
+| where TimeGenerated > ago(30m)
+| where OperationNameValue =~ "Microsoft.Network/publicIPAddresses/write"
+| where ActivityStatusValue in~ ("Success", "Succeeded")
+| project TimeGenerated, Caller, CallerIpAddress, SubscriptionId,
+    ResourceGroup, ResourceId, CorrelationId

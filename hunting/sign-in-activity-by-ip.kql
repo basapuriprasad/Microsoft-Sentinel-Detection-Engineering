@@ -1,0 +1,9 @@
+// Investigation pivot: sign-ins from a supplied IP (replace reserved example).
+// Hunting only, not a scheduled detection. Use authorized data.
+let InvestigationIP = "192.0.2.10";
+SigninLogs
+| where TimeGenerated > ago(7d)
+| where IPAddress == InvestigationIP
+| project TimeGenerated, UserPrincipalName, IPAddress, AppDisplayName,
+    ResultType, ConditionalAccessStatus, CorrelationId
+| order by TimeGenerated desc

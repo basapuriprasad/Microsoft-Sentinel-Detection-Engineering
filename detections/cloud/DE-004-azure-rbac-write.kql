@@ -1,0 +1,19 @@
+// Successful Azure RBAC role assignment write
+// Status: draft / not executed in a live workspace
+// Table: AzureActivity
+// MITRE ATT&CK: T1098.003
+// Suggested severity: Medium
+// Suggested frequency / lookback: 15m / 30m
+// Suggested mapping: IP Address ← CallerIpAddress; Azure resource ID ← ResourceId
+// Logic: Surface successful Azure Resource Manager role assignment writes. This monitors Azure RBAC, not Entra directory roles.
+// False positives and tuning: IaC deployments, approved administration, managed identities. A write does not prove privilege escalation.
+// Investigation: Review caller, correlation ID, role definition, assignee and scope using Activity Log and IAM history; verify change approval.
+// Expected validation: Mock a successful Microsoft.Authorization/roleAssignments/write event; a failed write should not match.
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/azureactivity
+
+AzureActivity
+| where TimeGenerated > ago(30m)
+| where OperationNameValue =~ "Microsoft.Authorization/roleAssignments/write"
+| where ActivityStatusValue in~ ("Success", "Succeeded")
+| project TimeGenerated, Caller, CallerIpAddress, SubscriptionId,
+    ResourceGroup, ResourceId, CorrelationId, Properties

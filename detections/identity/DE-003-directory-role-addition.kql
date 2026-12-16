@@ -1,0 +1,20 @@
+// Successful directory role membership addition
+// Status: draft / not executed in a live workspace
+// Table: AuditLogs
+// MITRE ATT&CK: T1098.003
+// Suggested severity: Medium
+// Suggested frequency / lookback: 15m / 30m
+// Suggested mapping: Account (FullName) ← ActorUPN
+// Logic: Detect the observed Add member to role operation; this is not exhaustive coverage of PIM eligibility, activation or app role grants.
+// False positives and tuning: Approved role grants, privileged access workflows and automation. Verify audit operation names in the tenant.
+// Investigation: Inspect TargetResources and modified properties to identify role and grantee; check PIM/change approval, scope and actor sign-ins.
+// Expected validation: A successful Add member to role event should match. Failed operations and role removals should not.
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs
+
+AuditLogs
+| where TimeGenerated > ago(30m)
+| where OperationName =~ "Add member to role" and Result =~ "success"
+| extend ActorUPN = tostring(InitiatedBy.user.userPrincipalName),
+         ActorApp = tostring(InitiatedBy.app.displayName)
+| project TimeGenerated, OperationName, ActorUPN, ActorApp,
+    TargetResources, CorrelationId

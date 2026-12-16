@@ -1,0 +1,23 @@
+// Repeated failed remote interactive logons
+// Status: draft / not executed in a live workspace
+// Table: SecurityEvent
+// MITRE ATT&CK: T1110.001 (potential)
+// Suggested severity: Medium
+// Suggested frequency / lookback: 15m / 30m
+// Suggested mapping: IP Address ← IpAddress; Host (FullName) ← Computer
+// Logic: At least 10 failed remote interactive logons (4625, logon type 10) from one source IP against a host in 15 minutes. Not all RDP-related failures use type 10.
+// False positives and tuning: Stale credentials, authorized remote access troubleshooting, shared jump hosts.
+// Investigation: Check targeted accounts, source address, subsequent successful logons (4624), and approved jump host activity.
+// Expected validation: Ten matching mock events from one IP against one host in a bucket should match; nine or logon type 3 should not.
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityevent
+
+SecurityEvent
+| where TimeGenerated > ago(30m)
+| where EventID == 4625 and toint(LogonType) == 10
+| where isnotempty(IpAddress) and IpAddress !in ("-", "::1", "127.0.0.1")
+| summarize Failures = count(), Accounts = make_set(Account, 50),
+    LastSeen = max(TimeGenerated)
+    by Computer, IpAddress, WindowStart = bin(TimeGenerated, 15m)
+| where Failures >= 10
+| extend TimeGenerated = LastSeen
+| project TimeGenerated, WindowStart, Computer, IpAddress, Failures, Accounts

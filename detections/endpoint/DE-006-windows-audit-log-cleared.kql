@@ -1,0 +1,17 @@
+// Windows security audit log cleared
+// Status: draft / not executed in a live workspace
+// Table: SecurityEvent
+// MITRE ATT&CK: T1070.001
+// Suggested severity: High
+// Suggested frequency / lookback: 10m / 20m
+// Suggested mapping: Host (FullName) ← Computer
+// Logic: Detect Windows Security Event ID 1102, which records clearing of the security audit log.
+// False positives and tuning: Approved maintenance and authorized lab activity. Investigate even when performed by administrators.
+// Investigation: Identify host and subject from the raw event, review administrative logons and endpoint telemetry, preserve evidence and confirm the change.
+// Expected validation: A mock 1102 row must match; unrelated event IDs must not. Do not clear production logs to test this rule.
+// References: https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/securityevent
+
+SecurityEvent
+| where TimeGenerated > ago(20m)
+| where EventID == 1102
+| project TimeGenerated, Computer, Account, Activity, EventID
