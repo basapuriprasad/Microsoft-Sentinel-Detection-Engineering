@@ -32,7 +32,6 @@ This portfolio reflects areas of professional security engineering experience an
 | [DE-007](detections/endpoint/DE-007-rdp-failed-logons.kql) | Repeated failed remote interactive logons | `SecurityEvent` | Medium | T1110.001 (potential) |
 | [DE-008](detections/network/DE-008-multiple-destination-ports.kql) | Potential network port scan | `CommonSecurityLog` | Medium | T1046 (potential) |
 | [DE-009](detections/email/DE-009-delivered-phishing.kql) | Phishing verdict on delivered email | `EmailEvents` | High | T1566 (potential) |
-
 | [DE-010](detections/identity/DE-010-repeated-user-failures.kql) | Repeated invalid credentials against one account | `SigninLogs` | Medium | T1110.001 (potential) |
 | [DE-011](detections/identity/DE-011-distributed-user-failures.kql) | Distributed invalid-credential attempts against one account | `SigninLogs` | Medium | T1110.001 (potential) |
 | [DE-012](detections/identity/DE-012-mfa-denials.kql) | Repeated MFA denials or authentication failures | `SigninLogs` | Medium | T1621 (potential) |
