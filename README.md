@@ -10,14 +10,16 @@ This portfolio reflects areas of professional security engineering experience an
 
 | Category | Candidates |
 |---|---:|
-| Entra identity | 15 |
-| Azure cloud | 10 |
-| Network / CEF | 10 |
-| Endpoint | 10 |
-| Email | 10 |
-| AWS CloudTrail | 10 |
-| Cross-event correlation | 5 |
+| [Entra identity](detections/identity/README.md) | 15 |
+| [Azure cloud](detections/cloud/README.md) | 10 |
+| [Network / Palo Alto CEF](detections/network/README.md) | 10 |
+| [Endpoint](detections/endpoint/README.md) | 10 |
+| [Email](detections/email/README.md) | 10 |
+| [AWS CloudTrail](detections/aws/README.md) | 10 |
+| [Cross-event correlation](detections/correlation/README.md) | 5 |
 | **Total** | **70** |
+
+Each category has a dedicated README with a linked catalog, telemetry prerequisites, deployment guidance, tuning, investigation and testing notes.
 
 ## Detection catalog
 
